@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>猫咪与纸箱 · 移动按钮优化</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(145deg, #3A2E4A 0%, #1F3A4A 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            padding: 8px;
+            touch-action: pan-y pinch-zoom;
+        }
+
+        .game-wrapper {
+            background: rgba(25, 20, 35, 0.9);
+            backdrop-filter: blur(4px);
+            border-radius: 40px;
+            padding: 20px 16px 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(255, 200, 150, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #FFE0B5;
+            padding: 0 4px 8px;
+            border-bottom: 2px dashed #A67B7B;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #FAC05E;
+            text-shadow: 0 0 8px #FF9F4D;
+        }
+
+        .level-panel {
+            background: #3A2E4A;
+            padding: 5px 16px;
+            border-radius: 40px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #FFD966;
+            box-shadow: inset 0 3px 6px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .level-btn {
+            background: #5B4B6B;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            color: #FFE484;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 0 #2E2638;
+            transition: 0.07s;
+            touch-action: manipulation;
+        }
+
+        .level-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #2E2638;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            aspect-ratio: 1/1;
+            background: #2C1F33;
+            border-radius: 32px;
+            box-shadow: 0 0 0 3px #A67B7B, inset 0 0 0 3px #1C1428;
+            margin-bottom: 16px;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        .control-panel {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .direction-pad {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            flex: 2;
+            min-width: 160px;
+        }
+
+        .dir-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .dir-btn {
+            background: #5B4B6B;
+            border: none;
+            width: 64px;
+            height: 64px;
+            border-radius: 36px;
+            font-size: 2.4rem;
+            color: #FFE484;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 0 #2E2638, 0 8px 12px rgba(0,0,0,0.3);
+            transition: 0.07s;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .dir-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #2E2638, 0 6px 12px rgba(0,0,0,0.4);
+        }
+
+        .action-btns {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+        }
+
+        .action-btn {
+            background: #6B4E71;
+            border: none;
+            padding: 12px 12px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #FFD58C;
+            box-shadow: 0 5px 0 #382E44, 0 6px 12px black;
+            cursor: pointer;
+            transition: 0.07s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+            touch-action: manipulation;
+        }
+
+        .action-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #382E44, 0 6px 12px black;
+        }
+
+        .bomb-indicator {
+            background: #3A2E4A;
+            border-radius: 30px;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #FFB86B;
+            font-size: 1.1rem;
+            font-weight: bold;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+            justify-content: center;
+        }
+
+        .footer-note {
+            text-align: center;
+            color: #9A89B4;
+            font-size: 0.75rem;
+            margin-top: 14px;
+            letter-spacing: 1px;
+        }
+
+        .footer-note span {
+            color: #F0C45A;
+        }
+
+        @media (max-width: 420px) {
+            .dir-btn {
+                width: 56px;
+                height: 56px;
+                font-size: 2rem;
+            }
+            .action-btn {
+                padding: 10px 10px;
+                font-size: 1rem;
+            }
+            .title {
+                font-size: 1.4rem;
+            }
+        }
+
+        .win-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+        .win-content {
+            background: #3A2E4A;
+            padding: 30px 20px;
+            border-radius: 60px;
+            border: 4px solid #FAC05E;
+            text-align: center;
+            max-width: 80%;
+        }
+        .win-content div:first-child {
+            font-size: 3rem;
+        }
+        .win-message {
+            font-size: 1.8rem;
+            color: #FAC05E;
+            margin: 15px 0;
+        }
+        .win-next-btn {
+            background: #FFB86B;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 40px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #2E1A3A;
+            cursor: pointer;
+        }
+
+        .placing-mode {
+            outline: 3px solid #FF9F4D;
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body>
+<div class="game-wrapper">
+    <div class="header">
+        <div class="title">🐱 猫咪与纸箱</div>
+        <div class="level-panel">
+            <button class="level-btn" id="prevLevel">◀</button>
+            <span id="levelDisplay">1 / 5</span>
+            <button class="level-btn" id="nextLevel">▶</button>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas" width="400" height="400"></canvas>
+
+    <div class="control-panel">
+        <div class="direction-pad">
+            <div class="dir-row">
+                <button class="dir-btn" id="btnUp">▲</button>
+            </div>
+            <div class="dir-row">
+                <button class="dir-btn" id="btnLeft">◀</button>
+                <button class="dir-btn" id="btnDown">▼</button>
+                <button class="dir-btn" id="btnRight">▶</button>
+            </div>
+        </div>
+        <div class="action-btns">
+            <div class="bomb-indicator">
+                <span>💣</span>
+                <span id="bombCount">3</span>
+            </div>
+            <button class="action-btn" id="bombBtn">
+                <span>💥</span> 炸弹
+            </button>
+            <button class="action-btn" id="resetBtn">
+                <span>🔄</span> 重置
+            </button>
+        </div>
+    </div>
+    <div class="footer-note">
+        <span>WASD / 方向键 / 点击空地</span> 移动公主 · 炸弹炸相邻墙
+    </div>
+</div>
+
+<!-- 胜利浮层 -->
+<div id="winOverlay" class="win-overlay">
+    <div class="win-content">
+        <div>🎉📦</div>
+        <div class="win-message">猫咪开心地玩纸箱！</div>
+        <button id="winNextBtn" class="win-next-btn">下一关</button>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ---------- 关卡数据 ----------
+        const levels = [
+            // 关卡1
+            [
+                [1,1,1,1,1,1,1,1],
+                [1,4,0,1,2,3,0,1],
+                [1,0,1,0,1,0,0,1],
+                [1,0,0,0,0,0,0,1],
+                [1,0,1,0,1,0,0,1],
+                [1,0,0,2,0,3,1,1],
+                [1,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1]
+            ],
+            // 关卡2
+            [
+                [1,1,1,1,1,1,1,1],
+                [1,4,2,1,0,3,0,1],
+                [1,0,1,1,1,0,0,1],
+                [1,0,1,0,0,0,1,1],
+                [1,0,0,0,2,0,3,1],
+                [1,1,1,0,1,1,1,1],
+                [1,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1]
+            ],
+            // 关卡3
+            [
+                [1,1,1,1,1,1,1,1],
+                [1,4,0,1,2,0,3,1],
+                [1,0,2,1,1,1,0,1],
+                [1,0,0,1,0,0,3,1],
+                [1,1,1,0,0,1,1,1],
+                [1,0,0,0,0,1,0,1],
+                [1,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1]
+            ],
+            // 关卡4
+            [
+                [1,1,1,1,1,1,1,1],
+                [1,4,0,1,2,0,0,1],
+                [1,0,0,1,0,1,0,1],
+                [1,0,2,0,0,3,0,1],
+                [1,0,1,1,1,0,1,1],
+                [1,0,0,0,0,3,1,1],
+                [1,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1]
+            ],
+            // 关卡5
+            [
+                [1,1,1,1,1,1,1,1],
+                [1,4,0,1,2,0,3,1],
+                [1,0,2,1,1,0,1,1],
+                [1,0,0,1,0,0,3,1],
+                [1,1,1,0,1,1,1,1],
+                [1,0,2,0,1,0,0,1],
+                [1,0,0,0,0,0,3,1],
+                [1,1,1,1,1,1,1,1]
+            ]
+        ];
+
+        const levelNames = ["猫咪小院", "石墙小巷", "双纸箱", "迷宫角落", "猫咪神殿"];
+
+        // ---------- 游戏状态 ----------
+        let currentLevel = 0;
+        let walls = [];
+        let boxes = [];
+        let targets = [];
+        let player = { x: 0, y: 0 };
+        let gameWon = false;
+        let bombCount = 3;
+        let placingBomb = false;
+
+        // DOM 元素
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const levelSpan = document.getElementById('levelDisplay');
+        const bombSpan = document.getElementById('bombCount');
+        const winOverlay = document.getElementById('winOverlay');
+        const winNextBtn = document.getElementById('winNextBtn');
+        const prevBtn = document.getElementById('prevLevel');
+        const nextBtn = document.getElementById('nextLevel');
+        const resetBtn = document.getElementById('resetBtn');
+        const bombBtn = document.getElementById('bombBtn');
+        const btnUp = document.getElementById('btnUp');
+        const btnDown = document.getElementById('btnDown');
+        const btnLeft = document.getElementById('btnLeft');
+        const btnRight = document.getElementById('btnRight');
+
+        const CELL_SIZE = 50;
+
+        // ---------- 初始化关卡 ----------
+        function loadLevel(index) {
+            const levelData = levels[index];
+            walls = [];
+            boxes = [];
+            targets = [];
+            for (let row = 0; row < levelData.length; row++) {
+                if (!walls[row]) walls[row] = [];
+                for (let col = 0; col < levelData[row].length; col++) {
+                    const val = levelData[row][col];
+                    walls[row][col] = (val === 1);
+                    if (val === 2) boxes.push({ x: col, y: row });
+                    if (val === 3) targets.push({ x: col, y: row });
+                    if (val === 4) player = { x: col, y: row };
+                }
+            }
+            gameWon = false;
+            bombCount = 3;
+            placingBomb = false;
+            bombBtn.classList.remove('placing-mode');
+            bombSpan.textContent = bombCount;
+            winOverlay.style.display = 'none';
+            draw();
+            updateLevelDisplay();
+        }
+
+        function updateLevelDisplay() {
+            levelSpan.textContent = `${currentLevel+1} / ${levels.length}  · ${levelNames[currentLevel]}`;
+        }
+
+        // ---------- 绘制 ----------
+        function draw() {
+            ctx.clearRect(0, 0, 400, 400);
+
+            // 网格线
+            ctx.strokeStyle = '#A67B7B';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 8; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * CELL_SIZE, 0);
+                ctx.lineTo(i * CELL_SIZE, 400);
+                ctx.strokeStyle = '#A67B7B';
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * CELL_SIZE);
+                ctx.lineTo(400, i * CELL_SIZE);
+                ctx.stroke();
+            }
+
+            // 墙
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    if (walls[row][col]) {
+                        ctx.fillStyle = '#5A4A5A';
+                        ctx.fillRect(col * CELL_SIZE, row * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+                        ctx.fillStyle = '#7A6A7A';
+                        ctx.font = '30px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('🧱', col * CELL_SIZE + CELL_SIZE/2, row * CELL_SIZE + CELL_SIZE/2);
+                    }
+                }
+            }
+
+            // 猫咪（目标）
+            for (let t of targets) {
+                const hasBox = boxes.some(b => b.x === t.x && b.y === t.y);
+                if (!hasBox) {
+                    ctx.font = '35px "Segoe UI Emoji"';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#FAC05E';
+                    ctx.fillText('🐱', t.x * CELL_SIZE + CELL_SIZE/2, t.y * CELL_SIZE + CELL_SIZE/2 - 2);
+                }
+            }
+
+            // 箱子
+            for (let b of boxes) {
+                const isOnTarget = targets.some(t => t.x === b.x && t.y === b.y);
+                ctx.font = '35px "Segoe UI Emoji"';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = isOnTarget ? '#D4A55C' : '#C49A6C';
+                ctx.fillText('📦', b.x * CELL_SIZE + CELL_SIZE/2, b.y * CELL_SIZE + CELL_SIZE/2 - 2);
+            }
+
+            // 公主
+            ctx.font = '40px "Segoe UI Emoji"';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#FFB6C1';
+            ctx.fillText('👸', player.x * CELL_SIZE + CELL_SIZE/2, player.y * CELL_SIZE + CELL_SIZE/2 - 4);
+
+            // 炸弹提示
+            if (placingBomb) {
+                ctx.font = 'bold 14px "Segoe UI", sans-serif';
+                ctx.fillStyle = '#FF9F4D';
+                ctx.shadowColor = '#FF4500';
+                ctx.shadowBlur = 10;
+                ctx.fillText('点击相邻的墙放置炸弹', 200, 20);
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // ---------- BFS寻路 ----------
+        function findPath(startX, startY, targetX, targetY) {
+            if (startX === targetX && startY === targetY) return [];
+            const visited = Array(8).fill().map(() => Array(8).fill(false));
+            const queue = [];
+            const dirs = [
+                { dx: 1, dy: 0 }, { dx: -1, dy: 0 },
+                { dx: 0, dy: 1 }, { dx: 0, dy: -1 }
+            ];
+            queue.push({ x: startX, y: startY, path: [] });
+            visited[startY][startX] = true;
+
+            while (queue.length) {
+                const cur = queue.shift();
+                for (let d of dirs) {
+                    const nx = cur.x + d.dx;
+                    const ny = cur.y + d.dy;
+                    if (nx < 0 || nx >= 8 || ny < 0 || ny >= 8) continue;
+                    if (visited[ny][nx]) continue;
+                    if (walls[ny][nx]) continue;
+                    if (boxes.some(b => b.x === nx && b.y === ny)) continue;
+                    const newPath = [...cur.path, { x: nx, y: ny }];
+                    if (nx === targetX && ny === targetY) return newPath;
+                    visited[ny][nx] = true;
+                    queue.push({ x: nx, y: ny, path: newPath });
+                }
+            }
+            return null;
+        }
+
+        // ---------- 点击移动 ----------
+        function movePlayerTo(targetX, targetY) {
+            if (gameWon) return false;
+            if (walls[targetY][targetX]) return false;
+            if (boxes.some(b => b.x === targetX && b.y === targetY)) return false;
+
+            const path = findPath(player.x, player.y, targetX, targetY);
+            if (path) {
+                player.x = targetX;
+                player.y = targetY;
+                draw();
+                if (targets.every(t => boxes.some(b => b.x === t.x && b.y === t.y))) {
+                    gameWon = true;
+                    winOverlay.style.display = 'flex';
+                }
+                return true;
+            }
+            return false;
+        }
+
+        // ---------- 方向移动（推箱子）----------
+        function tryMove(dx, dy) {
+            if (gameWon) return;
+            const newX = player.x + dx;
+            const newY = player.y + dy;
+            if (newY < 0 || newY >= 8 || newX < 0 || newX >= 8) return;
+            if (walls[newY][newX]) return;
+
+            const boxIndex = boxes.findIndex(b => b.x === newX && b.y === newY);
+            if (boxIndex !== -1) {
+                const pushX = newX + dx;
+                const pushY = newY + dy;
+                if (pushY < 0 || pushY >= 8 || pushX < 0 || pushX >= 8) return;
+                if (walls[pushY][pushX]) return;
+                if (boxes.some(b => b.x === pushX && b.y === pushY)) return;
+                boxes[boxIndex].x = pushX;
+                boxes[boxIndex].y = pushY;
+                player.x = newX;
+                player.y = newY;
+            } else {
+                player.x = newX;
+                player.y = newY;
+            }
+
+            draw();
+            if (targets.every(t => boxes.some(b => b.x === t.x && b.y === t.y))) {
+                gameWon = true;
+                winOverlay.style.display = 'flex';
+            }
+        }
+
+        // ---------- 放置炸弹 ----------
+        function placeBombAt(gridX, gridY) {
+            const dx = Math.abs(gridX - player.x);
+            const dy = Math.abs(gridY - player.y);
+            if (dx + dy !== 1) return false;
+            if (!walls[gridY][gridX]) return false;
+
+            walls[gridY][gridX] = false;
+            bombCount--;
+            bombSpan.textContent = bombCount;
+            placingBomb = false;
+            bombBtn.classList.remove('placing-mode');
+            draw();
+            return true;
+        }
+
+        // ---------- 重置 ----------
+        function resetLevel() {
+            loadLevel(currentLevel);
+        }
+
+        function goToLevel(index) {
+            if (index >= 0 && index < levels.length) {
+                currentLevel = index;
+                loadLevel(currentLevel);
+            }
+        }
+
+        function nextLevel() {
+            if (currentLevel + 1 < levels.length) {
+                goToLevel(currentLevel + 1);
+            } else {
+                alert('恭喜你，所有猫咪都得到了纸箱！');
+            }
+        }
+
+        function prevLevel() {
+            if (currentLevel - 1 >= 0) {
+                goToLevel(currentLevel - 1);
+            }
+        }
+
+        // ---------- 事件处理 ----------
+        function handleCanvasTouchStart(e) {
+            e.preventDefault(); // 关键：阻止滚动
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const touch = e.touches[0];
+            const canvasX = (touch.clientX - rect.left) * scaleX;
+            const canvasY = (touch.clientY - rect.top) * scaleY;
+            if (canvasX < 0 || canvasX >= canvas.width || canvasY < 0 || canvasY >= canvas.height) return;
+
+            const gridX = Math.floor(canvasX / CELL_SIZE);
+            const gridY = Math.floor(canvasY / CELL_SIZE);
+
+            if (placingBomb && !gameWon) {
+                placeBombAt(gridX, gridY);
+            } else {
+                const oldX = player.x, oldY = player.y;
+                const moved = movePlayerTo(gridX, gridY);
+                if (moved && (player.x !== oldX || player.y !== oldY) && placingBomb) {
+                    placingBomb = false;
+                    bombBtn.classList.remove('placing-mode');
+                    draw();
+                }
+            }
+        }
+
+        function handleCanvasMouseClick(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const canvasX = (e.clientX - rect.left) * scaleX;
+            const canvasY = (e.clientY - rect.top) * scaleY;
+            if (canvasX < 0 || canvasX >= canvas.width || canvasY < 0 || canvasY >= canvas.height) return;
+
+            const gridX = Math.floor(canvasX / CELL_SIZE);
+            const gridY = Math.floor(canvasY / CELL_SIZE);
+
+            if (placingBomb && !gameWon) {
+                placeBombAt(gridX, gridY);
+            } else {
+                const oldX = player.x, oldY = player.y;
+                const moved = movePlayerTo(gridX, gridY);
+                if (moved && (player.x !== oldX || player.y !== oldY) && placingBomb) {
+                    placingBomb = false;
+                    bombBtn.classList.remove('placing-mode');
+                    draw();
+                }
+            }
+        }
+
+        // 键盘
+        window.addEventListener('keydown', (e) => {
+            const key = e.key;
+            const lowerKey = key.toLowerCase();
+            let dx = 0, dy = 0;
+            if (key.startsWith('Arrow')) {
+                const arrow = key.slice(5);
+                if (arrow === 'Up') dy = -1;
+                else if (arrow === 'Down') dy = 1;
+                else if (arrow === 'Left') dx = -1;
+                else if (arrow === 'Right') dx = 1;
+                else return;
+            } else if (lowerKey === 'w') dy = -1;
+            else if (lowerKey === 's') dy = 1;
+            else if (lowerKey === 'a') dx = -1;
+            else if (lowerKey === 'd') dx = 1;
+            else return;
+            e.preventDefault();
+
+            const oldX = player.x, oldY = player.y;
+            tryMove(dx, dy);
+            if ((player.x !== oldX || player.y !== oldY) && placingBomb) {
+                placingBomb = false;
+                bombBtn.classList.remove('placing-mode');
+                draw();
+            }
+        });
+
+        // 方向按钮
+        btnUp.addEventListener('click', () => {
+            const oldX = player.x, oldY = player.y;
+            tryMove(0, -1);
+            if ((player.x !== oldX || player.y !== oldY) && placingBomb) {
+                placingBomb = false;
+                bombBtn.classList.remove('placing-mode');
+                draw();
+            }
+        });
+        btnDown.addEventListener('click', () => {
+            const oldX = player.x, oldY = player.y;
+            tryMove(0, 1);
+            if ((player.x !== oldX || player.y !== oldY) && placingBomb) {
+                placingBomb = false;
+                bombBtn.classList.remove('placing-mode');
+                draw();
+            }
+        });
+        btnLeft.addEventListener('click', () => {
+            const oldX = player.x, oldY = player.y;
+            tryMove(-1, 0);
+            if ((player.x !== oldX || player.y !== oldY) && placingBomb) {
+                placingBomb = false;
+                bombBtn.classList.remove('placing-mode');
+                draw();
+            }
+        });
+        btnRight.addEventListener('click', () => {
+            const oldX = player.x, oldY = player.y;
+            tryMove(1, 0);
+            if ((player.x !== oldX || player.y !== oldY) && placingBomb) {
+                placingBomb = false;
+                bombBtn.classList.remove('placing-mode');
+                draw();
+            }
+        });
+
+        // 重置按钮
+        resetBtn.addEventListener('click', resetLevel);
+
+        // 炸弹按钮
+        bombBtn.addEventListener('click', () => {
+            if (gameWon) return;
+            if (bombCount <= 0) {
+                alert('没有炸弹了！');
+                return;
+            }
+            placingBomb = !placingBomb;
+            bombBtn.classList.toggle('placing-mode', placingBomb);
+            draw();
+        });
+
+        // 画布事件
+        canvas.addEventListener('touchstart', handleCanvasTouchStart, { passive: false });
+        canvas.addEventListener('mousedown', handleCanvasMouseClick);
+        canvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+        canvas.addEventListener('touchend', (e) => e.preventDefault());
+
+        // 关卡切换
+        prevBtn.addEventListener('click', prevLevel);
+        nextBtn.addEventListener('click', nextLevel);
+        winNextBtn.addEventListener('click', () => {
+            winOverlay.style.display = 'none';
+            nextLevel();
+        });
+
+        // 注意：不再对按钮统一添加 touchstart 的 preventDefault，以免干扰点击
+        // 仅保留 canvas 上的必要阻止
+
+        // 启动
+        goToLevel(0);
+    })();
+</script>
+</body>
+</html>
